@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mys3
+  annotations:
+    kubernetes.io/change-cause: "my initial deployment"
+    team-owner: "avinash@avizacademy.com"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: s3access
+  template:
+    metadata:
+      labels:
+        app: s3access
+    spec:
+      serviceAccountName: s3-access-sa
+      containers:
+      - name: s3container
+        image: amazon/aws-cli
+        command: ["sleep", "600"]

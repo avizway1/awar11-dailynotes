@@ -1,0 +1,18 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: logcollector
+spec:
+  selector:
+    matchLabels:
+      app: myapp-logs
+  template:
+    metadata:
+      labels:
+        app: myapp-logs
+    spec:
+      containers:
+      - name: myfirstcontainer
+        image: nginx:1.31.10
+        ports:
+        - containerPort: 80

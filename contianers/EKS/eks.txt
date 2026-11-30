@@ -449,6 +449,101 @@ Resource Quotas : to restrict the total CPU and memory consumption across the en
 kubectl run test-exceed-pod --image=nginx --requests="cpu=500m,memory=512Mi" --limits="cpu=1,memory=1Gi"
 
 
+======================================================================================================
+
+D: 30/11/2026
+
+DaemonSets : 
+
+some of the pods must run on every single node for its specialised workload, like a log collector, log collections, or log collectors, monitoring agents, network configuration helpers. 
+
+- When a new node joins the cluster, the daemonset automatically starts a pod on it. 
+- When a node is removed, the DaemonSet pod goes away with it. 
+- We don't require choosing a replica count. DaemonSets run based on the node count. 
+
+Common examples where we use daemon sets: 
+- log collection 
+- monitoring 
+- networking 
+- storage 
+- security agents. 
+
+
+eksctl scale nodegroup --cluster ekswithavinash --name mycustomng --nodes 3 --nodes-min 1 --nodes-max 4 --region ap-south-1
+
+observe the log-collector pod count
+
+eksctl scale nodegroup --cluster ekswithavinash --name mycustomng --nodes 1 --region ap-south-1
+
+=====================
+
+Jobs : it runs a workload with a specific goal. When the goal is achieved the pod deletes successfully. 
+
+Deployment : Designed to run application forever.
+JOb : Designed to run to completion.
+
+
+- The container's exit code decides everything. 0 = success. Anything else = failure. 
+
+- A job pod must use restartPolicy: `Never` or `OnFailure`.
+`Always` isn't allowed. 
+
+- Retries wait longer each time, up to 6 minutes, then it confirms the job as failed. ( 10s --> 20s --> 40 --> 80s --> till 6 minutes)
+
+
+
+backoffLimit : how many times does a job retry failed pods before giving up? 
+ttlSecondsAfterFinished : how long is a finished job kept before it's being deleted automatically? 
+Parallelism : how many of the job's pods may run at the same time? (default: 1)
+
+
+==============================
+
+CronJobs : 
+
+
+schedule : when to run the job? This is a mandatory field. 
+timeZone : time zone for the schedule 
+
+concurrencyPolicy : what to do if the previous run is still going? 
+		- Allow : Allow the second run. 
+		- Forbid : skip the second run. 
+		- Replace : stop the old one and run the new one. 
+
+successfulJobsHistoryLimit / failedJobsHistoryLimit : how many finished jobs to keep? 
+ 
+==============================
+
+
+IRSA : IAM Role for Service Account : 
+
+Pods cannot directly assume the IAM role. It needs a service account in Kubernetes. The process is similar to how we associate an IAM role to an EC2 instance so IRSA provides permission to pods. 
+
+	Pod
+	 |
+	 |
+	 V
+Service Account
+	 |
+	 |
+	 V
+AWS STS
+
+eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithavinash --approve
+
+
+eksctl create iamserviceaccount --name s3-access-sa --namespace default --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess --approve --override-existing-serviceaccounts
+
+
+
+
+
+
+
+
+
+
+
 
 
 

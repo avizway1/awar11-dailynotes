@@ -80,7 +80,8 @@ $createArgs = @(
     "--nodes", "2",
     "--node-type", "c7i-flex.large",
     "--node-ami-family=AmazonLinux2023",
-    "--managed"
+    "--managed",
+    "--with-oidc"
 )
 
 Write-Output "--------------------------------------------------"
