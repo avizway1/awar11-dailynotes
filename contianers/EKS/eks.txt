@@ -534,6 +534,123 @@ eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithav
 
 eksctl create iamserviceaccount --name s3-access-sa --namespace default --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess --approve --override-existing-serviceaccounts
 
+================================================================================================
+
+D: 01/12/2026
+
+Persistent storage. Containers forget everything when they restart. So we call the storage, or we call container storage, ephemeral storage. 
+
+Ephemeral Storage : default temporary storage that is allocated to our pod.
+
+volume : a directory that is mounted into containers, defined path (/data , /mnt).
+
+PersistentVolumeClaim / PVC : a request for storage. I need 4 Gi, ReadWriteOnce, from GP3 class. A pod uses a PVC. PVC bound to PV.
+
+PersistemtVolume / PV : a piece of real storage in the cluster. EBS volume is a PV. EFS is a PV. 
+
+StorageClass : a recipe tells Kubernetes how to create PVs automatically, which driver to use, which disc type to use, and the reclaim policies and binding rules. 
+
+CSI - Container Storage Interface : a plugin that talks to Kubernetes and its file system and sends APIs to AWS for storage creation.  EBS CSI Driver and EFS CSI Driver.
+
+
+pod --> needs storage --> PVC (request) --> PV (actual storage) --> EBS/EFS
+
+
+Provisioning Methods:
+1. Dynamic : We careate only PVC and a storage class (just once).. THe storage class create the PV and EBS volumes automatically. Most commonly used.
+
+2. Static : We have to create PV and PVC. Manually create the disc, PV, PVC, bound it, then use it. 
+
+----------
+
+
+ReadWriteOnce		RWO		: read/write by pods on one node at a time		: EBS Volumes
+ReadWriteMany		RWX		: read/write by pods on many nodes				: EFS Volumes
+ReadOnlyMany		ROX		: read only by many nodes						: EFS
+ReadWriteOncePod	RWOP	: read/write by exactly one pod					: EBS
+
+----------
+
+Reclaim Policy : what happens to the PV and the EBS volume when PVC is deleted? 
+
+Delete : PV and EBS both are deleted automatically. Data is gone. 
+Retain : the PV becomes released and the EBS volume stays as unattached. 
+
+----------
+
+Volume binding Mode : when is the disc created? 
+
+Immediate: as soon as the PVC is created, the volume creates. 
+WaitForFirstConsumer: only when a pod that uses PVC is scheduled. 	
+
+** WaitForFirstConsumer : We use this in AWS. EBS volume lives in one availability zone. If a pod is created in another availability zone, we cannot mount it. 
+
+
+kubectl get sc
+
+NAME   PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE
+gp2    kubernetes.io/aws-ebs   Delete          WaitForFirstConsumer   false                  41m
+
+
+----
+
+Step 1 : approve the OIDC provider. 
+
+eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithavinash --approve
+
+Step 2 : Create IRSA
+
+kubectl get sa -A
+
+eksctl create iamserviceaccount --name ebs-csi-controller-sa --namespace kube-system --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2 --approve --override-existing-serviceaccounts
+
+Step 3 : Install EBS CSI driver add-on
+
+eksctl create addon --name aws-ebs-csi-driver --cluster ekswithavinash --region ap-south-1 --force
+
+
+kubectl get pods -A
+
+kubectl get csidrivers
+
+
+NAME                            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/ebs-pvc   Bound    pvc-c89745d6-4006-42d1-9d5c-6f747e8f2380   4Gi        RWO            gp3            <unset>                 7m29s
+
+NAME                                                        CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS   CLAIM             STORAGECLASS   VOLUMEATTRIBUTESCLASS   REASON   AGE
+persistentvolume/pvc-c89745d6-4006-42d1-9d5c-6f747e8f2380   4Gi        RWO            Retain           Bound    default/ebs-pvc   gp3            <unset>                          46s
+
+
+------------------
+
+When many pods on many nodes must read and write the same file, EBS won't support. We have to go with EFS. 
+
+EFS : Elastic File System : 
+NFS : Network File System protocol
+
+RWX : ReadWriteMany
+
+
+Step 1 : approve the OIDC provider. 
+
+eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithavinash --approve
+
+Step 2 : Create IRSA (or) Directly attach EFSCSIDriver Policy to EKS Nodes IAM Role.
+
+kubectl get sa -A
+
+eksctl create iamserviceaccount --name efs-csi-controller-sa --namespace kube-system --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::aws:policy/service-role/AmazonEFSCSIDriverPolicy --approve --override-existing-serviceaccounts
+
+
+Step 3 : Install EFS CSI driver add-on
+
+eksctl create addon --name aws-efs-csi-driver --cluster ekswithavinash --region ap-south-1 --force
+
+
+echo "<h1> hello from EFS and this is a shared storage</h1>" > index.html
+echo "<h1> This is from EFS</h1>" >> index.html
+
+
 
 
 

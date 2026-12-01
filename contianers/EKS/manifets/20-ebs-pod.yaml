@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: ebs-demo-pod
+spec:
+  containers:
+  - name: myfirstcontainer
+    image: busybox
+    command: ["/bin/sh", "-c", "while true; do date >> /data/out.txt; sleep 10; done"]
+    volumeMounts:
+    - name: ebs-storage               # must mnatch the volume name below
+      mountPath: /data                #where the disk appers inside the contianer
+  volumes:
+  - name: ebs-storage
+    persistentVolumeClaim:
+      claimName: ebs-pvc              # THe pVC created as previous step (step 19)

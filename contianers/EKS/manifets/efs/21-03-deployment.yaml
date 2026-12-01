@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: efs-app
+  annotations:
+    kubernetes.io/change-cause: "my initial deployment"
+    team-owner: "avinash@avizacademy.com"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: efs-demo
+  template:
+    metadata:
+      labels:
+        app: efs-demo
+    spec:
+      containers:
+      - name: myfirstcontainer
+        image: nginx:1.31.10
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: efs-storage                         # must mnatch the volume name below
+          mountPath: /usr/share/nginx/html          #where the disk appers inside the contianer
+      volumes:
+      - name: efs-storage
+        persistentVolumeClaim:
+          claimName: efs-pvc
