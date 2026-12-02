@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: myapp-config
+data:
+  DB_USERNAME: "onlyadmin"
+  DB_PORT: "3306"
+  DB_ENV: "Prodution"
+
+#kubectl create configmap myapp-config --from-literal=DB_USERNAME=avinash --from-literal=PORT=3306
+
+---
+
+#Passing entire config map as an environment variable to a pod, so the pod can read all the data of that config map
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cm-test-pod1
+spec:
+  containers:
+  - name: myfirstcontainer
+    image: busybox
+    command: ["/bin/sh", "-c", "echo The DB Username is $DB_USERNAME && echo The DB port is $DB_PORT && echo The DB environment is $DB_ENV && sleep 3600"]
+    envFrom: 
+    - configMapRef:
+        name: myapp-config
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cm-test-pod2
+spec:
+  containers:
+  - name: myfirstcontainer
+    image: busybox
+    command: ["/bin/sh", "-c", "echo The DB Username is $DB_USERNAME && sleep 3600"]
+    env:
+    - name: DB_USERNAME
+      valueFrom:
+        configMapKeyRef:
+          name: myapp-config
+          key: DB_USERNAME
+
+---
+
+#About two example environment variables: once injected, it will be the same until we manually edit by connecting to the pod, delete the pod, or recreate to get the new value. 
+# If you mount a config map or secret as a volume, it will resync every 60 seconds, so the update will reflect. 
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cm-test-pod3
+spec:
+  containers:
+  - name: myfirstcontainer
+    image: busybox
+    command: ["/bin/sh", "-c", "echo The DB Username is $(cat /etc/config/DB_USERNAME) && sleep 3600"]
+    volumeMounts:
+    - name: config-volume
+      mountPath: /etc/config/
+  volumes:
+  - name: config-volume
+    configMap:
+      name: myapp-config

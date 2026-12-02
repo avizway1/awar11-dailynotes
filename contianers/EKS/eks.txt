@@ -563,7 +563,6 @@ Provisioning Methods:
 
 ----------
 
-
 ReadWriteOnce		RWO		: read/write by pods on one node at a time		: EBS Volumes
 ReadWriteMany		RWX		: read/write by pods on many nodes				: EFS Volumes
 ReadOnlyMany		ROX		: read only by many nodes						: EFS
@@ -573,15 +572,15 @@ ReadWriteOncePod	RWOP	: read/write by exactly one pod					: EBS
 
 Reclaim Policy : what happens to the PV and the EBS volume when PVC is deleted? 
 
-Delete : PV and EBS both are deleted automatically. Data is gone. 
-Retain : the PV becomes released and the EBS volume stays as unattached. 
+Delete : PV and EBS both are deleted automatically. Data is gone.
+Retain : the PV becomes released and the EBS volume stays as unattached.
 
 ----------
 
 Volume binding Mode : when is the disc created? 
 
 Immediate: as soon as the PVC is created, the volume creates. 
-WaitForFirstConsumer: only when a pod that uses PVC is scheduled. 	
+WaitForFirstConsumer: only when a pod that uses PVC is scheduled.
 
 ** WaitForFirstConsumer : We use this in AWS. EBS volume lives in one availability zone. If a pod is created in another availability zone, we cannot mount it. 
 
@@ -608,7 +607,6 @@ Step 3 : Install EBS CSI driver add-on
 
 eksctl create addon --name aws-ebs-csi-driver --cluster ekswithavinash --region ap-south-1 --force
 
-
 kubectl get pods -A
 
 kubectl get csidrivers
@@ -630,7 +628,6 @@ NFS : Network File System protocol
 
 RWX : ReadWriteMany
 
-
 Step 1 : approve the OIDC provider. 
 
 eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithavinash --approve
@@ -649,6 +646,143 @@ eksctl create addon --name aws-efs-csi-driver --cluster ekswithavinash --region 
 
 echo "<h1> hello from EFS and this is a shared storage</h1>" > index.html
 echo "<h1> This is from EFS</h1>" >> index.html
+
+======================================================================================================
+
+D: 02/12/2026
+
+
+Stateless application : every request is treated as brand new and isolated. The app doesn't remember past actions so any copy can answer any request. 
+- A deployment is perfect for stateless applications. 
+
+
+Stateful Application : the app that remembers. It saves data about identity and past actions and it keeps history. Example: MySQL, Elasticsearch, Kafka. 
+
+
+StatefulSets run pods similar to deployments but each pod will have a permanent identity. 
+
+mysql-0
+mysql-1		--> Deleted - mysql-1
+mysql-2
+
+StatefulSet creates pods on stable ordered names. Example: <name>-0, <name>-1 and <name>-2
+
+Stable network identity: Each pod gets its own DNS name through a headless service. 
+- mysql-0.mysql-headless
+
+Stable storage, Each pod getrs its own PVC
+- mysql-storage-mysql-0
+
+<template>-<statefulset>-<ordinal>
+
+Pods creation and deletion happens on an Order manner.
+mysql-0 first creates, then mysql-1 and delete operation is reverse..
+
+
+Ordinal : the number at the end of the statefulset pod name: 0, 1, 2....
+
+
+--
+
+StatefulSet has a prerequisite: it needs a headless service. 
+
+Headless Service : it's a service which sets the "clusterIP: None" because it has no virtual IP. There is nothing to load balance. Instead DNS of the service returns the IP of every pod and for StatefulSet pods it creates a DNS name for each pod. 
+
+
+headless service DNS Returns the each Pod's IP Address. 
+
+<pod-name>.<headless-service>.<namespace>.svc.cluster.local
+mysql-o.mysql-headless.defualt.svc.cluster.local
+
+----
+
+kubectl run tmp --rm -it --image=busybox --restart=Never -- nslookup cip-service
+
+Regular CLusterIP
+Name:   cip-service.default.svc.cluster.local
+Address: 10.100.168.175								---> THis is Service IP Address
+
+---
+
+headless Service:
+cip-service.default.svc.cluster.local				--> These are Pods IP Addresses
+192.168.0.255
+192.168.43.233
+
+----
+
+
+Step 1 : approve the OIDC provider. 
+
+eksctl utils associate-iam-oidc-provider --region ap-south-1 --cluster ekswithavinash --approve
+
+Step 2 : Create IRSA
+
+kubectl get sa -A
+
+eksctl create iamserviceaccount --name ebs-csi-controller-sa --namespace kube-system --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2 --approve --override-existing-serviceaccounts
+
+Step 3 : Install EBS CSI driver add-on
+
+eksctl create addon --name aws-ebs-csi-driver --cluster ekswithavinash --region ap-south-1 --force
+
+----
+
+Then Deploy Statefulsets....
+
+
+----
+
+
+kubectl exec -it mysql-0 -- mysql -uroot -pchange-me
+
+CREATE DATABASE storagetest;
+
+USE storagetest;
+
+CREATE TABLE student (
+    student_id INT AUTO_INCREMENT PRIMARY KEY,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    date_of_birth DATE,
+    gender CHAR(1),
+    department VARCHAR(50),
+    marks DECIMAL(5, 2)
+);
+
+INSERT INTO student (first_name, last_name, date_of_birth, gender, department, marks)
+VALUES 
+    ('Aarav', 'Sharma', '2004-05-14', 'M', 'Computer Science', 88.50),
+    ('Priya', 'Patel', '2005-02-20', 'F', 'Electronics', 92.00),
+    ('Rohan', 'Reddy', '2004-11-08', 'M', 'Mechanical', 76.25),
+    ('Ananya', 'Nair', '2005-07-30', 'F', 'Computer Science', 95.75),
+    ('Vikram', 'Singh', '2003-09-12', 'M', 'Civil', 81.00);
+
+SELECT * FROM storagetest.student;
+
+---
+
+kubectl exec -it mysql-0 -- mysql -uroot -pchange-me -e "SELECT * FROM storagetest.student;"
+
+=======================================================
+
+1. ConfigMaps : Designed to store nonSensitive information
+2. Secret : contain sensitive settings like tokens, passwords, keys, and webhook URLs 
+
+
+kubectl get cm
+kubectl get configmap
+
+kubectl describe myapp-config					--> We cna read the configmap info
+
+
+kubectl exec -it cm-test-pod3 -- cat /etc/config/DB_USERNAME
+kubectl exec -it cm-test-pod3 -- cat /etc/config/DB_PORT
+
+
+
+
+
 
 
 
