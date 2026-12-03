@@ -927,6 +927,7 @@ helm get values my-nginx2 --all			#every value, including the defaults
 helm lint nginx
 
 helm uninstall my-nginx
+helm uninstall my-nginx2
 
 
 
