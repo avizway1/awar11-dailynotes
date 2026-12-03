@@ -658,8 +658,7 @@ Stateless application : every request is treated as brand new and isolated. The 
 
 Stateful Application : the app that remembers. It saves data about identity and past actions and it keeps history. Example: MySQL, Elasticsearch, Kafka. 
 
-
-StatefulSets run pods similar to deployments but each pod will have a permanent identity. 
+StatefulSets run pods similar to deployments but each pod will have a permanent identity.
 
 mysql-0
 mysql-1		--> Deleted - mysql-1
@@ -687,7 +686,6 @@ Ordinal : the number at the end of the statefulset pod name: 0, 1, 2....
 StatefulSet has a prerequisite: it needs a headless service. 
 
 Headless Service : it's a service which sets the "clusterIP: None" because it has no virtual IP. There is nothing to load balance. Instead DNS of the service returns the IP of every pod and for StatefulSet pods it creates a DNS name for each pod. 
-
 
 headless service DNS Returns the each Pod's IP Address. 
 
@@ -728,11 +726,12 @@ eksctl create addon --name aws-ebs-csi-driver --cluster ekswithavinash --region 
 
 ----
 
+Create a storage class for gp3
+
 Then Deploy Statefulsets....
 
 
 ----
-
 
 kubectl exec -it mysql-0 -- mysql -uroot -pchange-me
 
@@ -779,11 +778,155 @@ kubectl describe myapp-config					--> We cna read the configmap info
 kubectl exec -it cm-test-pod3 -- cat /etc/config/DB_USERNAME
 kubectl exec -it cm-test-pod3 -- cat /etc/config/DB_PORT
 
+===========================
+
+aGk=			--> hi
+SGk=			--> Hi
+
+echo -n 'hi' | base64
+echo 'aGk=' | base64 --decode
+
+
+string data --> (base64 encode) --> Stored as data (DB_PASSWORD YXZpbmFzaA==) --> decode (avinash)
+
+encoding is not encyption
+base64 is encode, not encrypt
+
+---
+
+K8s has some common secret types
+- Opaque								: a key-value data we can use for storing passwords and tokens.
+- kubernetes.io/dockerconfigjson		: credentials to pull an image from a private registry 
+- kubernetes.io/tls						: we can store a certificate and key
+- kubernetes.io/service-account-token	: service account token: it's a legacy option 
+
+
+kubectl get secrets
+kubectl get secrets -o yaml
+
+kubectl get secrets db-secret -o jsonpath='{.data.DB_USERNAME}' | base64 --decode
+kubectl get secrets db-secret -o jsonpath='{.data.DB_PASSWORD}' | base64 --decode 
+
+kubectl exec -it secret-test-pod3 -- cat /etc/secrets/DB_USERNAME
+kubectl exec -it secret-test-pod3 -- cat /etc/secrets/DB_PASSWORD
+
+
+** Most of the enterprise applications don't use these secrets. They prefer to go with the AWS Secrets Manager or HashiCorp Vault. They bring them into the cluster with CSI drivers or IRSA with the help of IAM roles. 
+
+- Maximum size of one config map or secret is 1 MiB.
+- Config map or secret must be in the same namespace as the pod.
+- We must first create the config map or secret before creating the pod. Otherwise the pod stays in "Create container config error". 
+- We can mark a secret or config map as "immutable: true" to protect it from accidental changes. 
+
+===========================================================================================
 
 
 
+Linux : dnf/yum
+
+dnf install httpd -y			--> rpm/yum/dnf repos		--> Package --> Install in our instance
 
 
+K8s has a package manager : Helm : installing the below components one by one is obviously a difficult task. We can combine everything into a single chart. Then we can create revisions of that chart with the help of Helm. 
+
+pod
+replicaset
+deployment	-
+services	-
+configmaps	-
+secrets		-
+hpa			-
+vpa			-
+ingress		-
+
+---
+
+Helm install : https://helm.sh/docs/intro/install/
+
+mac os : brew install helm
+windows: winget install Helm.Helm
+
+helm : the package manager for Kubernetes. It's a CLI tool, a command-line tool that installs, upgrades, and removes packages of Kubernetes resources. 
+
+chart : a package of complete resources: all YAML templates that our application needs, plus default settings.
+
+Repository : a repository is a place where charts are published. You can find a lot of Helm repos at artifacthub.io. 
+
+Release : one installed copy of a chart in our cluster. It will have its own name so every change we perform to our application will create a revision. 
+
+Values : the configurable settings of a chart. Generally the file name is values.yaml. 
+
+terraform : variables.tf
+cloudformation : Parameters
+helm : values.yaml
+
+
+nginx/
+|
+|__ chart.yaml				#Chart metadata: name, version, appVersion
+|
+|__ values.yaml				#default configuration for our applicaiton
+|
+|_templates/
+	|__ deployment.yaml
+	|__ service.yaml
+	|__ secrets.yaml
+	|__ hpa / vpa
+
+
+spec:
+  replicas: {{ .values.replicaCount }}
+
+
+--set replicaCount=3
+
+
+helm repo list							#displays all the helm repos
+
+helm repo add bitnami https://charts.bitnami.com/bitnami		#add helm repo to local laptop
+
+helm repo update
+helm search repo nginx
+
+helm search repo bitnami/nginx --versions | head
+
+docker login
+helm registry login registry-1.docker.io
+
+
+helm pull bitnami/nginx --version 25.2.20 --untar			#pulls the chart and unzip
+
+helm list													#already installed charts
+
+
+helm install my-nginx bitnami/nginx --version 25.2.20	
+
+helm install my-nginx2 bitnami/nginx --version 25.1.14 --set replicaCount=3
+
+---
+
+helm upgrade my-nginx2 bitnami/nginx --version 25.1.14 --set replicaCount=4 --description "updated pod count to 4"
+
+helm upgrade my-nginx2 bitnami/nginx --version 25.1.14 --set replicaCount=5 --description "updated pod count to 5"
+
+
+1               Thu Dec  3 08:22:10 2026        superseded      nginx-25.1.14   1.31.6          Install complete      
+2               Thu Dec  3 08:25:18 2026        superseded      nginx-25.1.14   1.31.6          updated pod count to 4
+3               Thu Dec  3 08:25:46 2026        deployed        nginx-25.1.14   1.31.6          updated pod count to 5
+
+
+helm rollback my-nginx2 1
+helm rollback my-nginx2 2
+
+helm history my-nginx2
+
+helm status my-nginx2
+helm get values my-nginx2				#the values we set (replicaCount: 4)
+helm get values my-nginx2 --all			#every value, including the defaults 
+
+helm lint nginx
+
+helm uninstall my-nginx
 
 
 
