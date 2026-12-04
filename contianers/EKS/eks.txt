@@ -929,6 +929,122 @@ helm lint nginx
 helm uninstall my-nginx
 helm uninstall my-nginx2
 
+helm create nodejs2
+helm uninstall nodejs2
+
+
+==================================================================================================
+
+Kustomize : same application but different environments. This customization keeps one plain YAML base and one small per-environment overlay and this is built into KubeCTL. 
+
+
+kubectl apply -f <manifest>				--> Install a file using kubectl
+
+kubectl apply -k 
+kubectl diff -k 
+kubectl delete -k 
+
+
+Kustomization.yaml			--> This file tells Kustomize which resources to use and what to change. 
+
+Base : The shared, environment-neutral YAML files (like deployment, service, config map, and secrets)
+
+Overlay : A folder per environment that points at the base and lists only the changes.
+
+Generator : creates config maps or secrets from literals or files, adding a hash of the content to their names. 
+
+
+-----
+
+
+Helm : 
+- Works with templates from the values file {{ Values.placeholder }}
+- Helm installation required (helm cli)
+- Charts, you can share/push/pull charts
+- We will have release history & rollbacks
+- Best for : installing third-party software's complex applications 
+
+Kustomize : 
+- Plain YAML plus overlays 
+- No installation needed, built into kubectl, but use '-k'
+- Best for : our one application across environments.  
+
+---
+
+Once the basic customization shell is completed, render it to see the complete output. It has to show what it is going to deploy into our Kubernetes. 
+
+Render it: 
+
+kubectl kustomize overlays/dev
+kubectl kustomize overlays/prod
+
+
+Compare dev and prod befor apply.. 
+
+diff <(kubectl kustomize overlays/dev) <(kubectl kustomize overlays/prod)
+
+---
+
+apply only one overlay
+
+
+kubectl apply -k overlays/dev
+kubectl apply -k overlays/prod
+
+
+========================================================================================================
+
+Health Checks : Probes.. 
+
+
+startup probe : checks if the container has started successfully. 
+readiness probe : checks if the container is ready to receive traffic. 
+liveness probe : checks if the container is still running healthy.?
+
+
+Always think about the startup probe first. Without the container starting how will it take traffic? 
+
+Startup probe protects slow-starting containers from being killed by the liveness probe. 
+
+
+
+startup probe : 
+question: Has the app finished starting? 
+On failure:  keep waiting. After the failurethreshold restart the container. 
+
+Readiness probe : 
+Question : can it serve traffic right now? 
+On failure: remove from service endpoint. No restart. 
+typical check : /ready (app + dependencies)
+
+liveness probe : 
+Question: is it still alive? 
+On failure: container restarted by kubelet. 
+typical check: /healthz : the process responds
+
+
+There are multiple ways to check. 
+
+httpGet:						# Http get; 200-399 = success
+	path: /healthz
+	port: 8080
+tcpSocker:						# can a TCP connection be opened?
+	port: 3306
+exec:							# run a command inside the container; exit code 0 = success
+	command: ["cat", "/tmp/healthy"]
+grpc:							# gRPC health-checking protocol
+	port: 9090
+	
+
+
+initialDelaySeconds	:		Wait before the first check			: 0
+periodSeconds		:		Check every N seconds				: 10
+timeoutSeconds		:		How long one check may take			: 1
+failureThreshold	: 		failed in a row -> "failed"			: 3
+successThreshold	:		Success in a row -> Passed			: 1 
+
+Start budget = 
+
 
 
 

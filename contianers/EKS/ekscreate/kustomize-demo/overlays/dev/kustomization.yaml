@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: dev                  # everything goes into the dev namespace
+resources:
+  - ../../base
+  - namespace.yaml
+replicas:
+  - name: mynginx
+    count: 1                    # dev needs only one Pod
+images:
+  - name: nginx
+    newTag: "1.31.5"            # dev tries the new version first
+configMapGenerator:
+  - name: myapp-config
+    behavior: merge             # add to the base's ConfigMap
+    literals:
+      - DB_ENV=Development
+      - DB_USERNAME=dev_user
+secretGenerator:
+  - name: db-secret
+    literals:
+      - DB_PASSWORD=change-me   # dummy value for class
