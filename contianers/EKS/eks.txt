@@ -1043,7 +1043,7 @@ timeoutSeconds		:		How long one check may take			: 1
 failureThreshold	: 		failed in a row -> "failed"			: 3
 successThreshold	:		Success in a row -> Passed			: 1 
 
-Start budget = 
+Start budget = failureThreshold x periodSeconds
 
 
 
