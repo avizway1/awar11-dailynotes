@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+stringData:
+  MYSQL_ROOT_PASSWORD: change-me   # Dummy value for class. In real projects, don't commit passwords to Git.
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: db-pod-2
+spec:
+  nodeSelector:
+    disktype: ssd
+  tolerations:
+    - key: "role"
+      operator: "Equal"
+      value: "db"
+      effect: "NoSchedule"
+  containers:
+    - name: mysql
+      image: mysql:8.0
+      env:
+        - name: MYSQL_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mysql-secret
+              key: MYSQL_ROOT_PASSWORD
+      ports:
+        - containerPort: 3306

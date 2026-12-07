@@ -1045,9 +1045,185 @@ successThreshold	:		Success in a row -> Passed			: 1
 
 Start budget = failureThreshold x periodSeconds
 
+============================================================================================================
+
+D: 07/12/2026
+
+
+By default the scheduler puts any pod on any node. If we want to have some control over that placement, we can use the affinity option. 
+
+By default we get some built-in node labels:
+1. hostname
+2. zone
+3. instance type
+4. architecture type
+5. node group
+
+
+Node Label : a key-value tag on a node (disktype=ssd)
+
+nodeSelector : it is nothing but a rule. "Run only on nodes that have all these labels."
+
+NodeAffinity : this option helps us to control where our pods should run. This selection happens based on nodes' labels. 
+
+
+kubectl get nodes
+kubectl get nodes --show labels
+kubectl describe nodes <node-name>
+
+
+NAME                                            STATUS   ROLES    AGE   VERSION
+ip-192-168-1-45.ap-south-1.compute.internal     Ready    <none>   22m   v1.36.5-eks-9adbfea
+ip-192-168-46-235.ap-south-1.compute.internal   Ready    <none>   22m   v1.36.5-eks-9adbfea
+
+To add label : 
+kubectl label nodes ip-192-168-1-45.ap-south-1.compute.internal disktype=ssd
+
+TO identify the lables in good view
+kubectl describe nodes ip-192-168-1-45.ap-south-1.compute.internal
+
+
+To rmeove a label: 
+kubectl label nodes ip-192-168-1-45.ap-south-1.compute.internal disktype-
+
+--- 
+Strict requirement : requiredDuringSchedulingIgnoredDuringExecution
+
+requiredDuringScheduling: pod must run on a matching node only. If a match-label node is not found, it is going to stay in the pending state. 
+
+---
+soft requiorement : 
+
+preferredDuringScheduling : pod looks for matching labelled nodes. If it won't find any, it runs on an unlabeled node as well. 
+
+---
+
+IgnoredDuringExecution : once a pod is successfully running on a node, Kubernetes will not continuously reevaluate this specific rule against the nodes. If someone removes or modifies the label on the node when the pod is actively running, Kubernetes will not evict or terminate the pod. 
+
+===========
+ip-192-168-1-45.ap-south-1.compute.internal
+ip-192-168-46-235.ap-south-1.compute.internal
+
+mynginx-7bc5ff579f-cvpkb   192.168.43.179   ip-192-168-46-235.ap-south-1.compute.internal
+mynginx-7bc5ff579f-s85h7   192.168.11.110   ip-192-168-1-45.ap-south-1.compute.internal
+
+
+ssd-app-6ff966db76-4t2s4 192.168.3.141   ip-192-168-1-45.ap-south-1.compute.internal
+ssd-app-6ff966db76-z45zc 192.168.14.92   ip-192-168-1-45.ap-south-1.compute.internal
+
+==================
+
+- Node affinity looks at node labels. 
+- Pod affinity looks at the labels of other pods already running. 
+
+
+Pod Affinity : pods sticking together on the same node helps when we need ultra-low latency between the pods. i.e; application pods and their caching pods.
+
+
+Pod Anti-Affinity : pods can't run on the same node. This helps with high availability. If a node dies our application won't go down. We will lose only one copy of our application. 
+
+
+========================================================================
+
+Affinity pulls a pod towards the nodes. 
+Taints do quite the opposite. They push pods away from a node unless a pod carries a matching toleration. 
+
+Node : Taint : A special seat with a Reserved sign.
+Pod : Toleration : A pass to utilise the reserved seat.
+
+The taint effects : 
+
+NoSchedule : new pods without toleration won't be scheduled here. Existing pod stays. 
+PreferNoSchedule : new pods without toleration: Kubernetes avoids scheduling here but it is a soft rule. Existing pod stays. 
+NoExecute : won't be scheduled here. Existing or already running pods will be evicted. 
+
+tolarations:
+	- key: "role"
+	  operatoir: "Equal"
+	  value: "db"
+	  effect: "NoSchedule"
+
+------
+
+kubectl get nodes
+
+NAME                                            STATUS   ROLES    AGE   VERSION
+ip-192-168-1-45.ap-south-1.compute.internal     Ready    <none>   22m   v1.36.5-eks-9adbfea
+ip-192-168-46-235.ap-south-1.compute.internal   Ready    <none>   22m   v1.36.5-eks-9adbfea
+
+
+step 1 : add a label to the node
+kubectl label nodes ip-192-168-1-45.ap-south-1.compute.internal disktype=ssd
+
+step 2 : Taint the same node
+kubectl taint nodes ip-192-168-1-45.ap-south-1.compute.internal role=db:NoSchedule
+
+kubectl describe nodes ip-192-168-1-45.ap-south-1.compute.internal
+
+
+Warning  FailedScheduling  20s   default-scheduler  0/2 nodes are available: 1 node(s) didn't match Pod's node affinity/selector, 1 node(s) had untolerated taint(s). no new claims to deallocate, preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling.
+
+step 3 : UnTaint the node and observe the pos status
+kubectl taint nodes ip-192-168-1-45.ap-south-1.compute.internal role=db:NoSchedule-
+
+==================================================
+
+** Kubernetes adds a taint itself when something is wrong with a node. 
+
+node.kubernetes.io/not-ready:NoExecute		: Node is not ready
+node.kubernetes.io/unreachable:NoExecute	: the control plane lost contact with the node
+node.kubernetes.io/unschedulable:NoExecute	: The node is cordoned
+node.kubernetes.io/memory-pressure:NoExecute: node is short of memory
+node.kubernetes.io/disk-pressure:NoExecute	: node is short of disk
+
+==================================================
+
+Node drain : when nodes need maintenance for OS patching, Kubernetes upgrades, or replacing an instance type 
+
+When we perform node drain, three things happen:
+
+1. The node is marked as scheduling disabled (cordoned)
+2. No new pod will be scheduled on this node 
+3. Existing pods are evicted and rescheduled on other nodes 
+
+
+--ignore-daemonsets 	: skip daemonset pod
+--delete-emptydir-data	: allow evicting pods that use empty directory volumes 
+--timeout=120s			: give up if the drain takes longer than 120 seconds. 
+--force 				
 
 
 
+
+NAME                                            STATUS   ROLES    AGE   VERSION
+ip-192-168-1-45.ap-south-1.compute.internal     Ready    <none>   22m   v1.36.5-eks-9adbfea
+ip-192-168-46-235.ap-south-1.compute.internal   Ready    <none>   22m   v1.36.5-eks-9adbfea
+
+mynginx-7bc5ff579f-dz8xm     ip-192-168-46-235.ap-south-1.compute.internal   
+mynginx-7bc5ff579f-lwkbf     ip-192-168-1-45.ap-south-1.compute.internal     
+
+----
+
+Cordon to not to schedule any workload
+
+kubectl cordon ip-192-168-1-45.ap-south-1.compute.internal
+
+----
+
+Dain a node: 
+
+kubectl drain ip-192-168-1-45.ap-south-1.compute.internal --ignore-daemonsets --delete-emptydir-data --timeout=120s --force
+
+
+---
+
+uncordon a node
+
+kubectl uncordon ip-192-168-1-45.ap-south-1.compute.internal
+
+---
+
+restart the deployment manually: 
 
 
 
