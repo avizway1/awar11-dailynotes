@@ -1139,7 +1139,7 @@ NoExecute : won't be scheduled here. Existing or already running pods will be ev
 
 tolarations:
 	- key: "role"
-	  operatoir: "Equal"
+	  operator: "Equal"
 	  value: "db"
 	  effect: "NoSchedule"
 
@@ -1223,7 +1223,95 @@ kubectl uncordon ip-192-168-1-45.ap-south-1.compute.internal
 
 ---
 
-restart the deployment manually: 
+restart the deployment manually to redistribute the woorkload: 
+
+kubectl rollout restart deployment mynginx
+
+=============================================================================================================
+
+D: 08/12/2026
+
+PDB : Pod Disruption Budget : PDB ensures a minimum number of pods stay running during voluntary disruptions. 
+- PDB will ensure the minimum number of pods stays during voluntary disruptions. 
+- PDB protects the application from becoming unavailable during maintenance activities. 
+- Applicable to only Voluntary disruptions.
+
+spec:
+	minAvailable: 5			
+	----or-----
+	maxUnavailable: 2
+
+Voluntary disruption : Node drain, cluster upgrade, scale down..
+Involuntary disruption : Nord crash, Hardware failure, kernel panic..
+
+--------
+
+
+
+web-app-85bfdb4c7c-b5tx2   1/1     Running   0          2m37s   192.168.50.117   ip-192-168-58-121.ap-south-1.compute.internal   <none>           <none>
+
+web-app-85bfdb4c7c-bjq7v   1/1     Running   0          2m37s   192.168.44.32    ip-192-168-58-121.ap-south-1.compute.internal   <none>           <none>
+
+web-app-85bfdb4c7c-g5qxv   1/1     Running   0          2m37s   192.168.45.168   ip-192-168-58-121.ap-south-1.compute.internal   <none>           <none>
+
+web-app-85bfdb4c7c-f7cxd   1/1     Running   0          2m37s   192.168.14.218   ip-192-168-13-55.ap-south-1.compute.internal    <none>           <none>
+
+web-app-85bfdb4c7c-qgd7p   1/1     Running   0          2m37s   192.168.25.45    ip-192-168-13-55.ap-south-1.compute.internal    <none>           <none>
+
+web-app-85bfdb4c7c-vplck   1/1     Running   0          2m37s   192.168.12.13    ip-192-168-13-55.ap-south-1.compute.internal    <none>           <none>
+
+web-app-85bfdb4c7c-zfgtq   1/1     Running   0          2m37s   192.168.8.123    ip-192-168-13-55.ap-south-1.compute.internal    <none>           <none>
+
+
+kubectl drain ip-192-168-13-55.ap-south-1.compute.internal --ignore-daemonsets --delete-emptydir-data
+
+
+error when evicting pods/"web-app-85bfdb4c7c-f7cxd" -n "default" (will retry after 5s): 
+Cannot evict pod as it would violate the pod's disruption budget.
+
+============================================================================================================
+
+
+eksctl create cluster --name ekswithavinash --version 1.36 --region ap-south-1 --zones=ap-south-1a,ap-south-1b --nodegroup-name myeksnodes --nodes 2 --nodes-min 1 --nodes-max 4 --node-type c7i-flex.large --node-ami-family AmazonLinux2023 --managed
+
+
+eksctl create cluster --name ekswithavinash-uat --version 1.36 --region ap-south-1 --zones=ap-south-1a,ap-south-1b --nodegroup-name myeksnodes --nodes 2 --nodes-min 1 --nodes-max 4 --node-type c7i-flex.large --node-ami-family AmazonLinux2023 --managed
+
+Cluster 1 : ekswithavinash
+CLuster 2 : ekswithavinash-uat
+Cluster 3 : k3s cluster
+
+kubeconfig / kubectl configuration file path: ~/.kube/config 
+
+kubectl config get-contexts
+
+aws eks update-kubeconfig --region ap-south-1 --name ekswithavinash --alias dev-cluster
+aws eks update-kubeconfig --region ap-south-1 --name ekswithavinash-uat --alias uat-cluster
+
+
+kubectl --context=dev-cluster get pods
+kubectl --context=dev-cluster get services
+kubectl get svc --context=dev-cluster
+
+kubectl config use-context dev-cluster				--> Switch context to dev cluster, so no need to pass --context for every command
+
+kubectl config use-context uat-cluster
+
+kubectl config set-context uat-cluster --namespace=kube-system
+
+--
+
+kubectl config use-context k3d-practice
+
+===========
+
+https://github.com/avizway1/learning-kubernetes-made-easy.git
+
+===========
+
+
+
+
 
 
 
