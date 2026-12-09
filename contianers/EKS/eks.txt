@@ -1307,7 +1307,101 @@ kubectl config use-context k3d-practice
 
 https://github.com/avizway1/learning-kubernetes-made-easy.git
 
-===========
+===========================================================================================================
+
+D: 09/12/2026
+
+Rolling Update : It replace pods a few at a time. Default value is 25% of our workload. This is a default option used by deployment if we don't define any strategy in the manifest. 
+
+Downtime: None.. 
+Extra cost : less cost..
+Rollback: kubectl rollout undo
+Useful for : Stateless applications, web, frontned..
+
+Recreate : stop all old pods then start new ones. 
+Downtime: Yes
+Extra cost : No
+Rollback: redeploy old version
+Useful for : Dev/test, Batch jobs, apps that can't run two versions at a time (example: DB schema changes) 
+
+
+Blue-Green : run two full sets of our application. Flip the service. 
+Downtime: No
+Extra cost : x2 pods during release
+Rollback: Instantly flip at service level
+Useful for : Production level, critical apps.. 
+
+Canary : send a small % of traffic to v2, observe.. then Increase..
+Downtime : No
+Extra cost : minimal cost
+Rollback: Remove/adjust the canary value..
+Useful for : To perform features validations (payment, login)
+
+=======================
+
+maxSurge : How many extra parts above the replica may exist during a rolling update. 
+
+replica : 4		--> Deployment
+maxSurge: 2		--> At any time during deployment, our pod count may goes to 6
+
+maxUnavailable : how many pods below replicas may not be ready during a rolling update? 
+
+replica : 4				--> Deployment
+maxUnavailable: 1		--> At any time during deployment, only 1 pod will be down. 
+
+=======================
+
+docker pull avizway/app:v1
+docker pull avizway/app:v2
+docker pull avizway/app:v3
+docker pull avizway/app:canary
+docker pull avizway/app:blue
+docker pull avizway/app:green
+
+
+
+kubectl rollout status deployment/demo-app
+
+kubectl rollout history deployment/demo-app
+
+kubectl rollout undo deployment/demo-app
+
+kubectl rollout undo deployment/demo-app --to-revision=1
+
+kubectl rollout restart deployment/demo-app
+
+---------------
+
+Blue green: 
+
+kubectl patch svc demo-bg-svc -p '{"spec":{"selector":{"version":"green"}}}'
+
+---------------
+
+Canary Deployment : send a small amount of traffic first then increase gradually. 
+- Named after a "canary in a coal mine" 
+
+--------------
+
+Delete all components defined in a manifest file
+
+kubectl delete -f manifest.yaml
+
+--------------
+
+Argo Rollouts : 
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
