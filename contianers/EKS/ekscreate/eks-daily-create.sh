@@ -105,7 +105,7 @@ CREATE_CMD=(eksctl create cluster
     --region "$REGION"
     --zones=ap-south-1a,ap-south-1b
     --nodegroup-name mycustomng
-    --nodes 2
+    --nodes 1
     --node-type c7i-flex.large
     --node-ami-family=AmazonLinux2023
     --managed

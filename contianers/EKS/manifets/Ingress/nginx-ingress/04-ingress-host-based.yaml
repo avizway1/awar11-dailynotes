@@ -1,0 +1,38 @@
+# ------------------------------------------------------------------
+# HOST-BASED routing with the F5 NGINX Ingress Controller
+#
+#   https://orders-nginx.awswithavinashreddy.com    ->  orders-svc
+#   https://payments-nginx.awswithavinashreddy.com  ->  payments-svc
+#
+# DNS records (both point to the same NLB):
+#   Route 53: A record (Alias)  orders-nginx.awswithavinashreddy.com  ->  load balancer aviz-nginx-nlb
+#   Route 53: A record (Alias)  payments-nginx.awswithavinashreddy.com  ->  load balancer aviz-nginx-nlb
+# ------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nginx-host-ingress
+  namespace: nginx-demo
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: orders-nginx.awswithavinashreddy.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-svc
+                port:
+                  number: 80
+    - host: payments-nginx.awswithavinashreddy.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-svc
+                port:
+                  number: 80

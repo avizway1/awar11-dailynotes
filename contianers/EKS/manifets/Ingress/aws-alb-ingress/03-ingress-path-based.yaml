@@ -1,0 +1,49 @@
+# ------------------------------------------------------------------
+# PATH-BASED routing with the AWS Load Balancer Controller (ALB) + HTTPS
+#
+#   https://alb.awswithavinashreddy.com/orders    ->  orders-svc
+#   https://alb.awswithavinashreddy.com/payments  ->  payments-svc
+#   any other path                                ->  404 (ALB default rule)
+#   http://...                                    ->  redirected to https://
+#
+# Applying this file makes the controller create a real AWS Application
+# Load Balancer (2-3 minutes). Then create the DNS record:
+#   Route 53: A record (Alias)  alb.awswithavinashreddy.com  ->  load balancer aviz-alb-demo
+# ------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aviz-path-ingress
+  namespace: alb-demo
+  annotations:
+    alb.ingress.kubernetes.io/load-balancer-name: aviz-alb-demo   # name you will see in EC2 > Load Balancers
+    alb.ingress.kubernetes.io/scheme: internet-facing             # public ALB (default is internal)
+    alb.ingress.kubernetes.io/target-type: ip                     # ALB sends traffic straight to pod IPs
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/group.name: aviz-alb-demo           # Ingresses with the same group share ONE ALB
+    # ---- HTTPS ----
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'                 # http:// is redirected to https://
+    # ACM certificate for *.awswithavinashreddy.com (ap-south-1). Use YOUR certificate ARN.
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:992189742322:certificate/e6fde0f5-b3fe-42b5-8c3e-1477b38e65c7
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+spec:
+  ingressClassName: alb        # "alb" class is created by the AWS Load Balancer Controller
+  rules:
+    - host: alb.awswithavinashreddy.com
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-svc
+                port:
+                  number: 80
+          - path: /payments
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-svc
+                port:
+                  number: 80

@@ -1,0 +1,42 @@
+# ------------------------------------------------------------------
+# PATH-BASED routing with the F5 NGINX Ingress Controller
+#
+#   https://nginx.awswithavinashreddy.com/orders    ->  orders-svc
+#   https://nginx.awswithavinashreddy.com/payments  ->  payments-svc
+#   any other path                                  ->  404 from NGINX
+#
+# No new AWS load balancer is created here. NGINX simply loads these
+# rules, so it works within seconds. HTTPS is handled by the NLB.
+#
+# IMPORTANT: the F5 NGINX Ingress Controller REJECTS a rule without a
+# "host:" (event: "spec.rules[0].host: Required value"). The ALB controller
+# and the old community ingress-nginx allow it, F5 NGINX does not.
+#
+# DNS record (points to the NGINX controller's NLB):
+#   Route 53: A record (Alias)  nginx.awswithavinashreddy.com  ->  load balancer aviz-nginx-nlb
+# ------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nginx-path-ingress
+  namespace: nginx-demo
+spec:
+  ingressClassName: nginx      # created by the NGINX Helm chart
+  rules:
+    - host: nginx.awswithavinashreddy.com    # required by F5 NGINX
+      http:
+        paths:
+          - path: /orders
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-svc
+                port:
+                  number: 80
+          - path: /payments
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-svc
+                port:
+                  number: 80

@@ -1389,22 +1389,82 @@ kubectl delete -f manifest.yaml
 
 --------------
 
-Argo Rollouts : 
+Argo Rollouts : for progressive deployments.
 
 
+========================================================================================================
+
+D: 10/12/2026
 
 
+ingress : ingress is a Kubernetes object. (kind: Ingress).. This helps to redirect HTTP or HTTPS traffic that reaches multiple services based on a host-based or path-based method. 
+
+ingress Controller : it's a programme running inside the cluster that reads ingress objects and makes the required routing. We have two widely used ingress controllers in the market:
+1. AWS Load Balancer Controller
+2. Nginx Ingress 
+
+-------
+
+step 1 : OIDC approval
+
+eksctl utils associate-iam-oidc-provider --cluster ekswithavinash --approve
+
+Step 2 : Create an IAM policy in AWS account.. 
+
+aws iam create-policy --policy-name AWSLoadBalancerControllerIAMPolicy --policy-document file://iam_policy.json
+
+pick policy ARN: arn:aws:iam::992189742322:policy/AWSLoadBalancerControllerIAMPolicy
+
+Step 3 : Create an IAM role and Service Account (IRSA)
+
+eksctl create iamserviceaccount --name aws-load-balancer-controller --namespace kube-system --cluster ekswithavinash --region ap-south-1 --attach-policy-arn arn:aws:iam::992189742322:policy/AWSLoadBalancerControllerIAMPolicy --approve --override-existing-serviceaccounts
+
+verify role creation
+
+Step 4 : Add helm chart and install it
+
+helm repo add eks https://aws.github.io/eks-charts
+helm repo update eks
+
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system --set clusterName=ekswithavinash --set serviceAccount.create=false --set serviceAccount.name=aws-load-balancer-controller --set region=ap-south-1 --set vpcId=vpc-0c8319cf0548eb4da
+
+verify the aws-load balancer controller pod status.. it should be 2/2..
+
+kubectl get pods -n kube-system
+
+----
+
+step 5 : 
+
+Pick all the required alb k8s annotations
+
+https://kubernetes-sigs.github.io/aws-load-balancer-controller/v2.2/guide/ingress/annotations/
+
+then replace your values in the ingress file.. then deploy
+
+Step 6: in route53, Map your domain name (same as defined in the file) with load balancer.. 
+
+nslookup alb.awswithavinashreddy.com
+
+====================================================================================
+
+NGINX Ingress : 
+
+ingress-nginx : Retired in March 2026.. No more releases or security fixes.. Developed by: kubernetes community.. 
+
+NGINX Ingress Controller : Active and maintained.. F5 / NGINX.. (helm.nginx.com)
+
+helm repo add nginx-stable https://helm.nginx.com/stable
+helm repo update 
+
+helm install nginx-ingress nginx-stable/nginx-ingress --namespace nginx-ingress --create-namespace -f nginx-values.yaml
 
 
+deploy the workload
 
+add entried in route53 and test it.. 
 
-
-
-
-
-
-
-
+====================================================================================
 
 
 

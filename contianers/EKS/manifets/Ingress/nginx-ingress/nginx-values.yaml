@@ -1,0 +1,36 @@
+# ------------------------------------------------------------------
+# Helm values for the F5 NGINX Ingress Controller (chart: nginx-stable/nginx-ingress)
+#
+# The controller runs as pods INSIDE the cluster. In front of it AWS
+# creates ONE Network Load Balancer (NLB). Flow:
+#
+#   https://...:443 -> NLB (TLS ends here, ACM certificate) -> NGINX pod :80 -> app pods
+#   http://...:80   -> NLB (plain TCP)                       -> NGINX pod :80 -> app pods
+#
+# The NLB annotations below are handled by the AWS Load Balancer
+# Controller, so install that first (Section 3 of the guide).
+# ------------------------------------------------------------------
+controller:
+  replicaCount: 2                 # 2 controller pods = no single point of failure
+  ingressClass:
+    name: nginx                   # Ingress files use: ingressClassName: nginx
+    create: true
+    setAsDefaultIngress: false
+  service:
+    type: LoadBalancer
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-name: aviz-nginx-nlb
+      service.beta.kubernetes.io/aws-load-balancer-type: external          # let AWS LB Controller create it
+      service.beta.kubernetes.io/aws-load-balancer-nlb-target-type: ip     # NLB -> pod IPs
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing # public NLB
+      # ---- HTTPS: the NLB terminates TLS with the ACM certificate ----
+      # ACM certificate for *.awswithavinashreddy.com (ap-south-1). Use YOUR certificate ARN.
+      service.beta.kubernetes.io/aws-load-balancer-ssl-cert: arn:aws:acm:ap-south-1:992189742322:certificate/e6fde0f5-b3fe-42b5-8c3e-1477b38e65c7
+      service.beta.kubernetes.io/aws-load-balancer-ssl-ports: "443"        # only port 443 uses TLS
+      service.beta.kubernetes.io/aws-load-balancer-ssl-negotiation-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+    httpPort:
+      port: 80
+      targetPort: 80
+    httpsPort:
+      port: 443
+      targetPort: 80              # TLS is already removed by the NLB, so send plain HTTP to NGINX

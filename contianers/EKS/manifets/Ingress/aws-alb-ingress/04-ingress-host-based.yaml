@@ -1,0 +1,54 @@
+# ------------------------------------------------------------------
+# HOST-BASED routing with the AWS Load Balancer Controller (ALB) + HTTPS
+#
+#   https://orders-alb.awswithavinashreddy.com    ->  orders-svc
+#   https://payments-alb.awswithavinashreddy.com  ->  payments-svc
+#
+# Same group.name as 03-ingress-path-based.yaml, so the controller adds
+# these rules to the SAME ALB (no second ALB, no extra cost).
+# Settings shared by the group (ports, certificate, redirect) must match.
+#
+# DNS (Route 53 console, see the guide):
+#   Route 53: A record (Alias)  orders-alb.awswithavinashreddy.com  ->  load balancer aviz-alb-demo
+#   Route 53: A record (Alias)  payments-alb.awswithavinashreddy.com  ->  load balancer aviz-alb-demo
+# ------------------------------------------------------------------
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aviz-host-ingress
+  namespace: alb-demo
+  annotations:
+    alb.ingress.kubernetes.io/load-balancer-name: aviz-alb-demo   # name you will see in EC2 > Load Balancers
+    alb.ingress.kubernetes.io/scheme: internet-facing             # public ALB (default is internal)
+    alb.ingress.kubernetes.io/target-type: ip                     # ALB sends traffic straight to pod IPs
+    alb.ingress.kubernetes.io/healthcheck-path: /
+    alb.ingress.kubernetes.io/group.name: aviz-alb-demo           # Ingresses with the same group share ONE ALB
+    # ---- HTTPS ----
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: '443'                 # http:// is redirected to https://
+    # ACM certificate for *.awswithavinashreddy.com (ap-south-1). Use YOUR certificate ARN.
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:ap-south-1:992189742322:certificate/e6fde0f5-b3fe-42b5-8c3e-1477b38e65c7
+    alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+spec:
+  ingressClassName: alb
+  rules:
+    - host: orders-alb.awswithavinashreddy.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: orders-svc
+                port:
+                  number: 80
+    - host: payments-alb.awswithavinashreddy.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: payments-svc
+                port:
+                  number: 80
