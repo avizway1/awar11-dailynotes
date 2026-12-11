@@ -1,0 +1,44 @@
+1. Install the Gateway API CRDs 
+
+kubectl apply --server-side=true -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.0/standard-install.yaml
+
+
+2. Install the AWS controller's Gateway CRDs
+
+kubectl apply -f https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.7.1/config/crd/gateway/gateway-crds.yaml
+
+3. Restart the controller 
+
+kubectl rollout restart deployment aws-load-balancer-controller -n kube-system
+kubectl rollout status deployment aws-load-balancer-controller -n kube-system
+
+4. Create the namespace and the two apps
+
+kubectl apply -f gateway-api/00-namespace.yaml
+kubectl apply -f gateway-api/01-orders-app.yaml
+kubectl apply -f gateway-api/02-payments-app.yaml
+kubectl get pods -n gateway-demo
+
+5. Create the GatewayClass
+
+kubectl apply -f gateway-api/03-gatewayclass.yaml
+kubectl get gatewayclass
+
+6. apply gateway config
+
+kubectl apply -f gateway-api/04-gateway-config.yaml
+
+7. Create the Gateway
+
+kubectl apply -f gateway-api/05-gateway.yaml
+kubectl get gateway -n gateway-demo
+
+8. Redirect HTTP to HTTPS
+
+kubectl apply -f gateway-api/06-httproute-redirect.yaml
+
+
+
+
+
+

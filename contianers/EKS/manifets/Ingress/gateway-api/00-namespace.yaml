@@ -1,0 +1,6 @@
+# A namespace keeps all the resources of this lab together.
+# Deleting the namespace later deletes everything inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-demo

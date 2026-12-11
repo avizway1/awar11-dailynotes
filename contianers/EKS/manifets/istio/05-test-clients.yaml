@@ -1,0 +1,54 @@
+# ------------------------------------------------------------------
+# Two small "client" Pods we use to call the apps with curl:
+#   mesh-client    (istio-demo) -> gets a sidecar  = INSIDE the mesh
+#   other-client   (istio-demo) -> gets a sidecar, but uses the "default"
+#                                   ServiceAccount (used in the AuthorizationPolicy test)
+#   outside-client (no-mesh)    -> no sidecar      = OUTSIDE the mesh
+# They just sleep; we run curl inside them with kubectl exec.
+# Each has its own ServiceAccount = its own identity in Istio.
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: mesh-client
+  namespace: istio-demo
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mesh-client
+  namespace: istio-demo
+  labels:
+    app: mesh-client
+spec:
+  serviceAccountName: mesh-client
+  containers:
+    - name: curl
+      image: curlimages/curl:8.24.0
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: other-client
+  namespace: istio-demo
+  labels:
+    app: other-client
+spec:
+  containers:                      # no serviceAccountName = the "default" ServiceAccount
+    - name: curl
+      image: curlimages/curl:8.24.0
+      command: ["sleep", "infinity"]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: outside-client
+  namespace: no-mesh
+  labels:
+    app: outside-client
+spec:
+  containers:
+    - name: curl
+      image: curlimages/curl:8.24.0
+      command: ["sleep", "infinity"]

@@ -1,0 +1,14 @@
+# ------------------------------------------------------------------
+# GatewayClass = "WHICH technology runs my gateways?"
+# Owner in real life: the infrastructure / platform provider.
+#
+# controllerName gateway.k8s.aws/alb means:
+#   "AWS Load Balancer Controller, build an ALB for every Gateway of this class."
+# It is cluster-wide (no namespace), just like an IngressClass.
+# ------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: aws-alb
+spec:
+  controllerName: gateway.k8s.aws/alb

@@ -1426,7 +1426,7 @@ Step 4 : Add helm chart and install it
 helm repo add eks https://aws.github.io/eks-charts
 helm repo update eks
 
-helm install aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system --set clusterName=ekswithavinash --set serviceAccount.create=false --set serviceAccount.name=aws-load-balancer-controller --set region=ap-south-1 --set vpcId=vpc-0c8319cf0548eb4da
+helm install aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system --set clusterName=ekswithavinash --set serviceAccount.create=false --set serviceAccount.name=aws-load-balancer-controller --set region=ap-south-1 --set vpcId=vpc-0d3342955be4637d2
 
 verify the aws-load balancer controller pod status.. it should be 2/2..
 
@@ -1465,6 +1465,36 @@ deploy the workload
 add entried in route53 and test it.. 
 
 ====================================================================================
+
+D: 11/12/2026
+
+--> ALB & NGINX Ingress has lack of role seperation.
+--> ALB & NGINX Ingress works as Monolithic. Just one object: Ingress
+--> K8s Gateway API: Split into "GatewayClass, gateway, HTTPRoute"
+
+
+Gateway API : it performs role-based routing. It is routes component based: objects: Gateway class, Gateway HTTP route, these are installed as CRDs.  
+
+GatewayClass : in ALB ingress we have an "ingressclass". In a similar way in Gateway API, we have a "gatewayClass". 
+
+Gateway: one gateway will become one load balancer. It acts as an entry point. Treat it as listeners. 
+
+HTTPRoute : routing rules for an application, like a hostname, path, header, protocols, and weights 
+
+
+======================================================================================
+
+
+Without ISTIO: 
+- Any microservice can talk to any other microservice running.
+- No control on the traffic encryptions. 
+
+with ISTIO: 
+- 
+
+
+
+
 
 
 

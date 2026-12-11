@@ -1,0 +1,72 @@
+# ------------------------------------------------------------------
+# "payments" app = ConfigMap + Deployment + Service (payments-svc)
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payments-config
+  namespace: istio-demo
+data:
+  default.conf: |
+    server {
+      listen 80;
+      location / {
+        default_type text/plain;
+        return 200 "APP : PAYMENTS\nPOD : $hostname\nPATH: $request_uri\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: istio-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payments
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: payments           # Service selects on this
+        version: v1       # Istio and Kiali use this to tell versions apart
+    spec:
+      containers:
+        - name: payments
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: payments-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-svc
+  namespace: istio-demo
+spec:
+  selector:
+    app: payments
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

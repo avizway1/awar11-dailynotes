@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------
+# EAST-WEST traffic split (canary) inside the mesh
+#
+# parentRefs points at the SERVICE orders-svc (not at a Gateway).
+# This tells every sidecar: "when someone calls orders-svc, send
+# 90% to v1 and 10% to v2". Callers do not change anything.
+# ------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: orders-canary
+  namespace: istio-demo
+spec:
+  parentRefs:
+    - group: ""                    # "" = the core API group (a Service)
+      kind: Service
+      name: orders-svc
+      port: 80
+  rules:
+    - backendRefs:
+        - name: orders-v1-svc
+          port: 80
+          weight: 90
+        - name: orders-v2-svc
+          port: 80
+          weight: 10

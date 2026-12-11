@@ -1,0 +1,38 @@
+
+1. verify AWS Load Balancer Controller
+
+kubectl get deployment aws-load-balancer-controller -n kube-system
+
+2. Download Istio and istioctl 
+
+cd ~/Downloads
+curl -L https://istio.io/downloadIstio | ISTIO_VERSION=1.32.1 sh -
+cd istio-1.32.1
+export PATH=$PWD/bin:$PATH
+istioctl version
+
+3. precheck
+
+istioctl x precheck
+
+
+4. Install the control plane
+
+istioctl install --set profile=minimal --set values.pilot.resources.requests.cpu=100m --set values.pilot.resources.requests.memory=512Mi -y
+
+5. Check istiod
+
+kubectl get pods -n istio-system
+
+6. Install the Gateway API CRDs
+
+kubectl apply --server-side=true -f https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.7.0/standard-install.yaml
+kubectl get gatewayclass
+
+
+
+
+
+
+
+

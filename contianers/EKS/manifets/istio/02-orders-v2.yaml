@@ -1,0 +1,61 @@
+# ------------------------------------------------------------------
+# "orders" version 2  (ConfigMap + Deployment)
+# Same app label (app: orders), different version label (version: v2).
+# Used later for the 90/10 canary split.
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-v2-config
+  namespace: istio-demo
+data:
+  default.conf: |
+    server {
+      listen 80;
+      location / {
+        default_type text/plain;
+        return 200 "APP : ORDERS v2\nPOD : $hostname\nPATH: $request_uri\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-v2
+  namespace: istio-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders
+      version: v2
+  template:
+    metadata:
+      labels:
+        app: orders           # Service selects on this
+        version: v2       # Istio and Kiali use this to tell versions apart
+    spec:
+      containers:
+        - name: orders
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: orders-v2-config

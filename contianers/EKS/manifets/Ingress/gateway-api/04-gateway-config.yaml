@@ -1,0 +1,35 @@
+# ------------------------------------------------------------------
+# AWS-specific settings for the Gateway's ALB.
+# Gateway API is cloud-neutral, so AWS details (public or private,
+# certificate, target type) live in these two AWS custom resources.
+# ------------------------------------------------------------------
+
+# 1) Target group defaults: send traffic straight to POD IPs.
+#    (Without this the default is "instance" mode, which needs NodePort Services.)
+apiVersion: gateway.k8s.aws/v1
+kind: TargetGroupConfiguration
+metadata:
+  name: aviz-gw-tg-defaults
+  namespace: gateway-demo
+spec:
+  defaultConfiguration:
+    targetType: ip
+    healthCheckConfig:
+      healthCheckPath: /
+---
+# 2) Load balancer settings
+apiVersion: gateway.k8s.aws/v1
+kind: LoadBalancerConfiguration
+metadata:
+  name: aviz-gw-lb-config
+  namespace: gateway-demo
+spec:
+  loadBalancerName: aviz-gw-alb          # name you will see in EC2 > Load Balancers
+  scheme: internet-facing                # IMPORTANT: the default is internal
+  listenerConfigurations:
+    - protocolPort: HTTPS:443
+      # ACM certificate for *.awswithavinashreddy.com (ap-south-1). Use YOUR certificate ARN.
+      defaultCertificate: arn:aws:acm:ap-south-1:992189742322:certificate/e6fde0f5-b3fe-42b5-8c3e-1477b38e65c7
+      sslPolicy: ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09
+  defaultTargetGroupConfiguration:
+    name: aviz-gw-tg-defaults            # use the IP-mode defaults from above

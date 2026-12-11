@@ -1,0 +1,33 @@
+# ------------------------------------------------------------------
+# Gateway = "the actual front door". Creates ONE ALB.
+# Owner in real life: the platform / cluster team.
+#
+# It opens two listeners (ports). Routes attach to a listener by its
+# name (sectionName): "http" or "https".
+# The ALB is created now, but listeners appear only when a route attaches.
+# ------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: aviz-gateway
+  namespace: gateway-demo
+spec:
+  gatewayClassName: aws-alb
+  infrastructure:
+    parametersRef:                       # link to the AWS settings in 04-gateway-config.yaml
+      group: gateway.k8s.aws
+      kind: LoadBalancerConfiguration
+      name: aviz-gw-lb-config
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same                     # only routes in gateway-demo may attach
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: Same

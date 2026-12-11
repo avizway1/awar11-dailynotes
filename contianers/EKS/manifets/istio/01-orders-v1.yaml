@@ -1,0 +1,61 @@
+# ------------------------------------------------------------------
+# "orders" version 1  (ConfigMap + Deployment)
+# Every reply says APP : ORDERS v1 and which Pod answered.
+# The Services for orders are in 03-orders-services.yaml.
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: orders-v1-config
+  namespace: istio-demo
+data:
+  default.conf: |
+    server {
+      listen 80;
+      location / {
+        default_type text/plain;
+        return 200 "APP : ORDERS v1\nPOD : $hostname\nPATH: $request_uri\n";
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-v1
+  namespace: istio-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: orders
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: orders           # Service selects on this
+        version: v1       # Istio and Kiali use this to tell versions apart
+    spec:
+      containers:
+        - name: orders
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: orders-v1-config

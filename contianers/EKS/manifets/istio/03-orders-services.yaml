@@ -1,0 +1,49 @@
+# ------------------------------------------------------------------
+# Three Services for orders:
+#   orders-svc     -> selects app=orders  (BOTH v1 and v2 Pods)
+#                     This is the name every caller uses.
+#   orders-v1-svc  -> only version v1 Pods
+#   orders-v2-svc  -> only version v2 Pods
+# The two version Services exist so an HTTPRoute can send an exact
+# percentage of traffic to each version (09-orders-canary-90-10.yaml).
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-svc
+  namespace: istio-demo
+spec:
+  selector:
+    app: orders
+  ports:
+    - name: http          # port name "http" tells Istio the protocol
+      port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-v1-svc
+  namespace: istio-demo
+spec:
+  selector:
+    app: orders
+    version: v1
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-v2-svc
+  namespace: istio-demo
+spec:
+  selector:
+    app: orders
+    version: v2
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

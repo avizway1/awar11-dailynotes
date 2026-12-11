@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------
+# AuthorizationPolicy = WHO may call payments
+#
+# Because of mTLS every caller has a verified identity (its
+# ServiceAccount). This policy ALLOWS only:
+#   - the mesh-client ServiceAccount, and
+#   - the Istio gateway (so the public URL keeps working)
+# Any other caller in the mesh gets "403 RBAC: access denied".
+# ------------------------------------------------------------------
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: payments-allow-list
+  namespace: istio-demo
+spec:
+  selector:
+    matchLabels:
+      app: payments                # applies to the payments Pods only
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals:
+              - cluster.local/ns/istio-demo/sa/mesh-client
+              - cluster.local/ns/istio-demo/sa/istio-gateway-istio

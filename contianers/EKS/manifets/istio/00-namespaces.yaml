@@ -1,0 +1,18 @@
+# ------------------------------------------------------------------
+# Two namespaces:
+#   istio-demo : IN the mesh. The label tells Istio to add an Envoy
+#                sidecar to every NEW Pod created here.
+#   no-mesh    : OUTSIDE the mesh (no label = no sidecar). We use it
+#                to play an "outsider" that has no Istio certificate.
+# ------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: istio-demo
+  labels:
+    istio-injection: enabled      # <- the switch that turns on sidecar injection
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: no-mesh                   # no istio-injection label

@@ -1,0 +1,33 @@
+# ------------------------------------------------------------------
+# WEIGHTED routing (the idea behind a canary release)
+#
+#   https://canary-gw.awswithavinashreddy.com  ->  80% orders-svc
+#                                               ->  20% payments-svc
+#
+# In a real canary, the two backends would be v1 and v2 of the SAME app.
+# We use our two apps so you can clearly SEE the split in the output.
+# With Ingress this needs controller-specific annotations; with Gateway API
+# it is a standard "weight" field.
+#
+# DNS (Route 53 console, see the guide):
+#   Route 53: A record (Alias)  canary-gw.awswithavinashreddy.com  ->  load balancer aviz-gw-alb
+# ------------------------------------------------------------------
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: weighted-route
+  namespace: gateway-demo
+spec:
+  parentRefs:
+    - name: aviz-gateway
+      sectionName: https
+  hostnames:
+    - canary-gw.awswithavinashreddy.com
+  rules:
+    - backendRefs:
+        - name: orders-svc
+          port: 80
+          weight: 80
+        - name: payments-svc
+          port: 80
+          weight: 20
