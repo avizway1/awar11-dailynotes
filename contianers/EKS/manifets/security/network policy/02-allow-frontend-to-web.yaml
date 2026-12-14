@@ -1,0 +1,19 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-web
+  namespace: netpol-demo
+spec:
+  podSelector:              # WHO is protected: Pods labelled app=web
+    matchLabels:
+      app: web
+  policyTypes:
+  - Ingress                 # we control incoming traffic
+  ingress:
+  - from:                   # allowed sources…
+    - podSelector:
+        matchLabels:
+          role: frontend    # …Pods labelled role=frontend (same namespace)
+    ports:                  # …and only on this port
+    - protocol: TCP
+      port: 80

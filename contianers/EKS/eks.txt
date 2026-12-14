@@ -1484,19 +1484,53 @@ HTTPRoute : routing rules for an application, like a hostname, path, header, pro
 
 ======================================================================================
 
-
 Without ISTIO: 
 - Any microservice can talk to any other microservice running.
 - No control on the traffic encryptions. 
 
 with ISTIO: 
-- 
+- control over what microservice is talking to other.
+- mTLS for secure transmissions.
+
+======================================================================================
+
+D: 14/12/2026
+
+Problem : any pod can communicate with any pod. This is a security concern. 
+
+max pods = ENIs x (IPs per ENI - 1) + 2
+
+
+A Pod with no policy selecting it allows everything. That's the default.
+As soon as any policy selects a Pod (for Ingress, Egress or both), traffic in that direction is denied unless a policy allows it.
+Policies only add "allows". There's no "deny" rule and no order. If any policy allows the traffic, it gets through.
+Replies are automatic. If a connection is allowed in, its reply packets are allowed out (the firewall is stateful).
 
 
 
+kubectl create namespace netpol-demo
+
+kubectl create deployment web --image=nginx --replicas=2 -n netpol-demo
+
+kubectl expose deployment web --port=80 -n netpol-demo
+
+kubectl get pods,svc -n netpol-demo --show-labels
 
 
+kubectl run frontend --image=busybox:1.36 --labels=role=frontend -n netpol-demo -- sleep 3600
+kubectl run other --image=busybox:1.36 --labels=role=other -n netpol-demo -- sleep 3600
+kubectl get pods -n netpol-demo
 
+kubectl exec -n netpol-demo frontend -- wget -qO- -T 3 http://web | grep title
+kubectl exec -n netpol-demo other -- wget -qO- -T 3 http://web | grep title
+
+
+aws eks update-addon --cluster-name ekswithavinash --addon-name vpc-cni \
+  --configuration-values '{"enableNetworkPolicy":"true"}' --region ap-south-1
+
+kubectl rollout status ds/aws-node -n kube-system
+
+kubectl get ds aws-node -n kube-system -o yaml | grep enable-network-policy
 
 
 
