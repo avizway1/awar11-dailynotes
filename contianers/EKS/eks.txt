@@ -1533,7 +1533,68 @@ kubectl rollout status ds/aws-node -n kube-system
 kubectl get ds aws-node -n kube-system -o yaml | grep enable-network-policy
 
 
+====================================
 
+Control plane logs : Send audit and diagnostic logs from the Amazon EKS control plane to CloudWatch Logs.
+
+API server : Logs pertaining to API requests to the cluster.
+Audit : Logs pertaining to cluster access via the Kubernetes API.
+Authenticator
+Logs pertaining to authentication requests into the cluster.
+Controller manager
+Logs pertaining to state of cluster controllers.
+Scheduler
+Logs pertaining to scheduling decisions.
+
+=====================================
+
+kubescape : 
+
+Security frameworks: 
+
+nsa : NSA-CISA K8s hardening guidelines
+mitre : Potential attack vectors
+soc2
+hippaa
+pci-dss
+armobest
+devopsbest
+cis 
+AllControls
+AgentRuntimeHardening
+
+=====================================
+
+Image scans: 
+
+trivy image --severity HIGH,CRITICAL nginx:latest
+trivy image --format json --output nginx-report.json --severity HIGH,CRITICAL nginx:latest
+
+trivy config --severity HIGH,CRITICAL web.yaml
+
+trivy config Dockerfile1
+
+trivy k8s --report summary
+
+trivy k8s --include-namespaces default --report all
+
+
+---
+
+trivy operator install:
+
+helm repo add aqua https://aquasecurity.github.io/helm-charts/
+helm repo update
+
+helm install trivy-operator aqua/trivy-operator \
+  --namespace trivy-system \
+  --create-namespace
+
+https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23
+
+====================
+
+https://www.wiz.io/solutions/vulnerability-management
 
 
 
