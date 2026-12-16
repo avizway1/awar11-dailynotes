@@ -1661,9 +1661,11 @@ No EBS Volumes
 Max of 16 vCPU and 120 B memory per pod
 NO GPU workload
 One POd per Node
+We cannot run any pod without defining the resources. 
 
+eksctl create cluster --name ekswithavinash-fg --version 1.36 --region ap-south-1 --fargate
 
-
+eksctl create fargateprofile --cluster ekswithavinash-fg --name myfgprofile --namespace myfgns --region ap-south-1
 
 
 
