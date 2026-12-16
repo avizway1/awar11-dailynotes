@@ -1,0 +1,31 @@
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: spot-general                      # not "general-purpose": that name is taken by the built-in pool
+spec:
+  weight: 100                             # the maximum: try this pool before free-tier (50) and the built-in ones (0)
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["spot", "on-demand"]   # prefer Spot, fallback to On-Demand
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: eks.amazonaws.com/instance-category
+          operator: In
+          values: ["c", "m", "r"]         # compute, general purpose, memory-optimised families
+        - key: node.kubernetes.io/instance-type
+          operator: In
+          values: ["c7i-flex.large", "m7i-flex.large"]   # Free plan; on a paid account you can delete this rule
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m                  # terminate idle nodes after 1 minute
+  limits:
+    cpu: "1000"                           # max total CPU across all nodes from this pool
+    memory: "4000Gi"

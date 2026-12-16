@@ -1597,6 +1597,83 @@ https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23
 https://www.wiz.io/solutions/vulnerability-management
 
 
+================================================================================================
+
+D: 16/12/2026
+
+Vertical scaling : adding or removing more resources, like CPU and memory, on the same instance. 
+Horizontal scaling : adding more instances and distributing the load across multiple instances. 
+
+VPA : Vertical Pod Autoscaler : Adding more resources to the same pod.
+HPA : Horizontal Pod Autoscaler : adding more pods to balance pod-delivered application load. 
+Cluster AutoScaler : Based on the pod count we can add more EC2 instances to accommodate those pods.
+
+
+kubectl autoscale deployment php-apache --cpu=60% --min=1 --max=10
+
+kubectl run -i --tty load-generator --rm --image=busybox:1.28 --restart=Never -- /bin/sh -c "while sleep 0.01; do wget -q -O- http://php-apache; done"
+
+---
+
+cluster Autoscaler : 
+
+1. Adjust the auto-scaling group or node groups' maximum instance count.
+2. Add Auto Scaling Group full access role to the nodes' IAM role. 
+
+aws eks describe-nodegroup --cluster-name ekswithavinash --nodegroup-name mycustomng --region ap-south-1 --query "nodegroup.scalingConfig"
+
+
+helm repo add autoscaler https://kubernetes.github.io/autoscaler
+helm repo update
+
+helm install cluster-autoscaler autoscaler/cluster-autoscaler \
+  --namespace kube-system \
+  --set autoDiscovery.clusterName=ekswithavinash \
+  --set awsRegion=ap-south-1 \
+  --set extraArgs.balance-similar-node-groups=true \
+  --set extraArgs.skip-nodes-with-system-pods=false
+
+---
+
+VPA: 
+
+off : 
+Initial : 
+InPlaceOrRecreate : 
+Recreate : 
+
+
+kubectl get pod php-apache-544695f45-hwzgk -o jsonpath='{.spec.containers[0].resources}'; echo
+
+===============
+
+
+eksctl create cluster --name ekswithavinash-am --version 1.36 --region ap-south-1 --zones=ap-south-1a,ap-south-1b --enable-auto-mode
+
+===============
+
+
+fargate: 
+
+Cold Start : every pod creation takes at least 30 to 90 seconds. 
+No daemonSets
+No EBS Volumes
+Max of 16 vCPU and 120 B memory per pod
+NO GPU workload
+One POd per Node
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
