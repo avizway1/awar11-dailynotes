@@ -6,13 +6,13 @@ metadata:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: mynginx2
+  name: mynginx
   namespace: myapp
   annotations:
     kubernetes.io/change-cause: "my initial deployment"
     team-owner: "avinash@avizacademy.com"
 spec:
-  replicas: 1
+  replicas: 4
   selector:
     matchLabels:
       app: myapp
