@@ -1669,14 +1669,85 @@ eksctl create fargateprofile --cluster ekswithavinash-fg --name myfgprofile --na
 
 
 
+---
+
+aws cloudwatch put-metric-alarm \
+  --alarm-name "eks-high-node-cpu-alarm" \
+  --alarm-description "Triggers when EKS cluster node CPU utilization exceeds 80%" \
+  --namespace "ContainerInsights" \
+  --metric-name "node_cpu_utilization" \
+  --dimensions Name=ClusterName,Value=<YOUR_CLUSTER_NAME> \
+  --statistic "Average" \
+  --period 300 \
+  --evaluation-periods 2 \
+  --threshold 80 \
+  --comparison-operator "GreaterThanThreshold" \
+  --treat-missing-data "missing" \
+  --alarm-actions "<YOUR_SNS_TOPIC_ARN>" \
+  --region <YOUR_AWS_REGION>
 
 
+-----
+
+Can i run K8s in my local laptop.. 
+
+Ans: yes.. Minikube.. This is designed purely for local testing. We cannot run production workloads or actual workloads by using this Minikube. 
+
+Step 1 : Install kubectl 
+
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+
+sudo install -o root -g root -m 0755 kubectl /usr/local/bin/kubectl
+
+Step 2 : Install Docker, minikube run as container - K8s run as contianer
+
+sudo dnf install docker -y
+sudo systemctl enable docker --now
+sudo usermod -aG docker ec2-user
+newgrp docker
+
+Step 3: Install minikube
+
+curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64
+sudo install minikube-linux-amd64 /usr/local/bin/minikube
 
 
+minikube version
+
+minikube start --driver=docker
+minikube start --driver=docker --cpu=2 --memory=2048 --disk-size=10g
+
+minikube config set driver docker
+
+minikube status
+minikube stop
+minikube start
+minikube delete
+minikube logs
 
 
+create a deployment and servoce in minikube, then we can perform port-forward to access it.
+
+kubectl port-forward --address 0.0.0.0 svc/cip-service 8080:80 -n default
+
+----
+
+minikube dashboard
+
+kubectl proxy --address='0.0.0.0' --disable-filter=true
+
+http://3.109.139.249:8001/api/v1/namespaces/kubernetes-dashboard/services/http:kubernetes-dashboard:/proxy/
+
+Open port 8001 at Security group level.. 
 
 
+  http://13.233.163.10:8001/api/v1/namespaces/kubernetes-dashboard/services/http:kubernetes-dashboard:/proxy/
+
+==================================================
+
+helm repo add headlamp https://github.io
+
+kubectl port-forward -n kube-system pod/my-headlamp-7694c74c79-cppkc 8080:4466
 
 
 

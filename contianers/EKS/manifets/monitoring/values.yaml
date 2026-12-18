@@ -1,0 +1,29 @@
+prometheus:
+  prometheusSpec:
+    retention: 7d                                   # keep 7 days of metrics
+    serviceMonitorSelectorNilUsesHelmValues: false  # also scrape ServiceMonitors you create
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 10Gi
+
+alertmanager:
+  alertmanagerSpec:
+    storage:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 2Gi
+
+grafana:
+  persistence:
+    enabled: true
+    storageClassName: gp3
+    size: 5Gi
